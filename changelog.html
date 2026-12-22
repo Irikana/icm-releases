@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>更新日志 - INSTLAB CLOUD M</title>
+  <meta name="description" content="INSTLAB CLOUD M 历代版本更新日志与镜像下载">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('icm-site-theme');
+        var dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/icm.css">
+</head>
+<body>
+  <header class="icm-topbar">
+    <div class="icm-topbar-inner">
+      <a href="./index.html" class="icm-brand">
+        <img src="./logo.png" alt="INSTLAB CLOUD M">
+        <span>INSTLAB CLOUD M</span>
+      </a>
+      <nav class="icm-nav" aria-label="主导航">
+        <a href="./index.html#hero" class="icm-nav-link">简介与下载</a>
+        <a href="./index.html#features" class="icm-nav-link">主要功能</a>
+        <a href="./changelog.html" class="icm-nav-link active">更新日志</a>
+        <a href="./index.html#links" class="icm-nav-link">相关链接</a>
+        <a href="https://irikana.github.io/" class="icm-nav-link">牧羊人图书馆</a>
+        <button type="button" id="theme-toggle" class="icm-theme-btn" aria-label="切换主题">深色</button>
+      </nav>
+    </div>
+  </header>
+
+  <section class="icm-cl-header">
+    <div class="icm-cl-header-inner">
+      <h1 class="icm-cl-title">更新日志</h1>
+      <p class="icm-cl-sub">动态读取 GitHub Releases 发布记录；若官方接口超时，自动改经国内镜像读取仓库更新日志。</p>
+      <div id="cl-status" class="icm-cl-status">正在读取最新发布记录…</div>
+    </div>
+  </section>
+
+  <main class="icm-cl-main">
+    <div id="release-list"></div>
+  </main>
+
+  <footer class="footer-row footer-gradient">
+    <div class="nav-center">
+      <div class="padding-10 copyright-color copyright-text">&copy; 2026 INSTLAB CLOUD M<br>本软件由在校学生基于学习目的开发，仅供个人学习参考。<br></div>
+    </div>
+  </footer>
+
+  <button title="回到顶部" class="float-button back-to-top">
+    回到<br>顶部
+  </button>
+
+  <script>
+    (function () {
+      var listEl = document.getElementById('release-list');
+      var statusEl = document.getElementById('cl-status');
+      var MIRROR = 'https://gh-proxy.com/';
+      var MIRRORS = [
+        'https://gh-proxy.com/',
+        'https://gh-proxy.org/',
+        'https://hk.gh-proxy.com/'
+      ];
+      var RAW_LATEST = 'https://raw.githubusercontent.com/Irikana/icm-releases/main/latest.json';
+
+      function esc(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function inlineMd(s) {
+        return esc(s)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code>$1</code>');
+      }
+
+      function renderMarkdown(md) {
+        var lines = String(md || '').split(/\r?\n/);
+        var html = [];
+        var inList = false;
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line) {
+            if (inList) { html.push('</ul>'); inList = false; }
+            continue;
+          }
+          if (/^#{1,3}\s+/.test(line)) {
+            if (inList) { html.push('</ul>'); inList = false; }
+            html.push('<h4>' + inlineMd(line.replace(/^#{1,3}\s+/, '')) + '</h4>');
+          } else if (/^[-*]\s+/.test(line)) {
+            if (!inList) { html.push('<ul>'); inList = true; }
+            html.push('<li>' + inlineMd(line.replace(/^[-*]\s+/, '')) + '</li>');
+          } else {
+            if (inList) { html.push('</ul>'); inList = false; }
+            html.push('<p>' + inlineMd(line) + '</p>');
+          }
+        }
+        if (inList) html.push('</ul>');
+        return html.join('');
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      }
+
+      function renderReleases(releases) {
+        var out = [];
+        for (var i = 0; i < releases.length; i++) {
+          var r = releases[i];
+          var apk = null;
+          var ipa = null;
+          var assets = r.assets || [];
+          for (var j = 0; j < assets.length; j++) {
+            if (assets[j].name === 'app-release.apk') apk = assets[j];
+            if (assets[j].name === 'app-unsigned.ipa') ipa = assets[j];
+          }
+          var dlHtml = '';
+          if ((apk && apk.browser_download_url) || (ipa && ipa.browser_download_url)) {
+            var actions = [];
+            if (apk && apk.browser_download_url) {
+              actions.push('<a class="icm-mini-dl" href="' + esc(MIRROR + apk.browser_download_url) + '" target="_blank" rel="noopener">镜像下载 APK</a>');
+              actions.push('<a href="' + esc(apk.browser_download_url) + '" target="_blank" rel="noopener">APK 直连</a>');
+            }
+            if (ipa && ipa.browser_download_url) {
+              actions.push('<a class="icm-mini-dl icm-mini-dl-ios" href="' + esc(MIRROR + ipa.browser_download_url) + '" target="_blank" rel="noopener">镜像下载 iOS (.ipa)</a>');
+              actions.push('<a href="' + esc(ipa.browser_download_url) + '" target="_blank" rel="noopener">IPA 直连</a>');
+            }
+            if (r.html_url) {
+              actions.push('<a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">Release 页面</a>');
+            }
+            dlHtml = '<div class="icm-release-actions">' + actions.join('') + '</div>';
+          } else if (r.html_url) {
+            dlHtml =
+              '<div class="icm-release-actions">' +
+              '<a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">查看 Release 页面</a>' +
+              '</div>';
+          }
+          out.push(
+            '<article class="icm-release-card">' +
+            '<div class="icm-release-head">' +
+            '<span class="icm-release-tag">' + esc(r.tag_name) + '</span>' +
+            '<span class="icm-release-date">' + esc(formatDate(r.published_at)) + '</span>' +
+            '</div>' +
+            (r.name && r.name !== r.tag_name ? '<h3 class="icm-release-title">' + esc(r.name) + '</h3>' : '') +
+            '<div class="icm-release-body">' + renderMarkdown(r.body || '暂无发布说明。') + '</div>' +
+            dlHtml +
+            '</article>'
+          );
+        }
+        listEl.innerHTML = out.join('') || '<p>暂无可显示的发布记录。</p>';
+      }
+
+      function renderBuiltinData(entries) {
+        var out = [];
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i];
+          var body = [];
+          var inList = false;
+          var blocks = e.blocks || [];
+          for (var j = 0; j < blocks.length; j++) {
+            var b = blocks[j];
+            if (b.kind === 'section') {
+              if (inList) { body.push('</ul>'); inList = false; }
+              body.push('<h4>' + esc(b.text) + '</h4>');
+            } else {
+              if (!inList) { body.push('<ul>'); inList = true; }
+              body.push('<li>' + esc(b.text) + '</li>');
+            }
+          }
+          if (inList) body.push('</ul>');
+          var tag = 'v' + e.key;
+          var dlUrl = 'https://github.com/Irikana/instlab-cloud-m/releases/download/' + encodeURIComponent(tag) + '/app-release.apk';
+          out.push(
+            '<article class="icm-release-card">' +
+            '<div class="icm-release-head">' +
+            '<span class="icm-release-tag">' + esc(tag) + '</span>' +
+            '<span class="icm-release-date">' + esc(e.date || '') + '</span>' +
+            '</div>' +
+            '<h3 class="icm-release-title">' + esc(e.title || tag) + '</h3>' +
+            '<div class="icm-release-body">' + body.join('') + '</div>' +
+            '<div class="icm-release-actions">' +
+            '<a class="icm-mini-dl" href="' + esc(MIRROR + dlUrl) + '" target="_blank" rel="noopener">镜像下载 APK</a>' +
+            '<a href="' + esc(dlUrl) + '" target="_blank" rel="noopener">GitHub 直连</a>' +
+            '</div>' +
+            '</article>'
+          );
+        }
+        listEl.innerHTML = out.join('') || '<p>暂无可显示的更新日志。</p>';
+      }
+
+      function fetchWithTimeout(url, timeoutMs, asText) {
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 5000) : null;
+        var opts = ctrl ? { signal: ctrl.signal } : {};
+        return fetch(url, opts).then(function (r) {
+          if (timer) clearTimeout(timer);
+          if (!r.ok) return null;
+          return asText ? r.text() : r.json();
+        }).catch(function () {
+          if (timer) clearTimeout(timer);
+          return null;
+        });
+      }
+
+      function fallbackViaMirrors(idx) {
+        if (idx >= MIRRORS.length) {
+          statusEl.textContent = '暂时无法获取更新日志，请稍后刷新或前往 Releases 页面查看。';
+          listEl.innerHTML = '<article class="icm-release-card"><p>官方 API 与国内镜像均未响应。你仍可回到首页下载最新安装包。</p></article>';
+          return;
+        }
+        fetchWithTimeout(MIRRORS[idx] + RAW_LATEST, 6000, false).then(function (meta) {
+          if (!meta || !meta.version) { fallbackViaMirrors(idx + 1); return; }
+          var tag = meta.tag || ('v' + String(meta.version).replace(/^v/i, ''));
+          var dlUrl = 'https://github.com/Irikana/icm-releases/releases/download/' + encodeURIComponent(tag) + '/app-release.apk';
+          statusEl.textContent = '当前经国内镜像读取最新版本信息';
+          listEl.innerHTML =
+            '<article class="icm-release-card">' +
+            '<div class="icm-release-head">' +
+            '<span class="icm-release-tag">' + esc(tag) + '</span>' +
+            '<span class="icm-release-date">' + esc(meta.date || '') + '</span>' +
+            '</div>' +
+            '<div class="icm-release-body">' + renderMarkdown(meta.notes || '常规功能更新与问题修复。') + '</div>' +
+            '<div class="icm-release-actions">' +
+            '<a class="icm-mini-dl" href="' + esc(MIRROR + dlUrl) + '" target="_blank" rel="noopener">镜像下载 APK</a>' +
+            '<a href="' + esc(dlUrl) + '" target="_blank" rel="noopener">GitHub 直连</a>' +
+            '</div>' +
+            '</article>';
+        });
+      }
+
+      fetchWithTimeout('https://api.github.com/repos/Irikana/icm-releases/releases?per_page=50', 5000, false)
+        .then(function (list) {
+          if (!Array.isArray(list) || !list.length) {
+            fallbackViaMirrors(0);
+            return;
+          }
+          var usable = [];
+          for (var i = 0; i < list.length; i++) {
+            if (!list[i].draft && !list[i].prerelease) usable.push(list[i]);
+          }
+          usable.sort(function (a, b) {
+            return new Date(b.published_at).getTime() - new Date(a.published_at).getTime();
+          });
+          if (!usable.length) {
+            fallbackViaMirrors(0);
+            return;
+          }
+          statusEl.textContent = '已从 GitHub Releases 动态读取（共 ' + usable.length + ' 个正式版本）';
+          renderReleases(usable);
+        });
+
+      var b2t = document.querySelector('.back-to-top');
+      if (b2t) {
+        b2t.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      var btn = document.getElementById('theme-toggle');
+      function syncThemeBtn() {
+        if (!btn) return;
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        btn.textContent = isDark ? '浅色' : '深色';
+        btn.setAttribute('title', isDark ? '切换为浅色主题' : '切换为深色主题');
+      }
+      syncThemeBtn();
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          if (next === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+          else document.documentElement.removeAttribute('data-theme');
+          try { localStorage.setItem('icm-site-theme', next); } catch (e) {}
+          syncThemeBtn();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

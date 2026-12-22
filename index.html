@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INSTLAB CLOUD M - 移动端教学助手</title>
+  <meta name="description" content="INSTLAB CLOUD M - 查看课程安排、预览打印作业纸、完成实验在线预习答题与查看评分">
+  <meta name="keywords" content="INSTLAB CLOUD M,作业纸,课程安排,在线答题,Android">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('icm-site-theme');
+        var dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/icm.css">
+</head>
+<body>
+  <header class="icm-topbar">
+    <div class="icm-topbar-inner">
+      <a href="./index.html" class="icm-brand">
+        <img src="./logo.png" alt="INSTLAB CLOUD M">
+        <span>INSTLAB CLOUD M</span>
+      </a>
+      <nav class="icm-nav" aria-label="主导航">
+        <a href="#hero" class="icm-nav-link active">简介与下载</a>
+        <a href="#features" class="icm-nav-link">主要功能</a>
+        <a href="./changelog.html" class="icm-nav-link">更新日志</a>
+        <a href="#links" class="icm-nav-link">相关链接</a>
+        <a href="https://irikana.github.io/" class="icm-nav-link">牧羊人图书馆</a>
+        <button type="button" id="theme-toggle" class="icm-theme-btn" aria-label="切换主题">深色</button>
+      </nav>
+    </div>
+  </header>
+
+  <section id="hero" class="icm-hero">
+    <div class="icm-hero-inner">
+      <div class="icm-hero-marks">
+        <img src="./logo.png" class="logo-img-custom" alt="牧羊人图书馆 Logo">
+        <img src="./logo_text.png" class="logo-size-custom" alt="牧羊人图书馆">
+      </div>
+      <div class="icm-hero-kicker">Android 移动端</div>
+      <h1 class="icm-hero-title">INSTLAB CLOUD M</h1>
+      <p class="icm-hero-intro">
+        面向校内同学的移动端教学助手。<br>
+        在手机上即可查看课程安排、预览打印作业纸、完成实验在线预习答题并查看评分评语。
+      </p>
+
+      <div class="icm-download-panel">
+        <div class="icm-version-line">
+          <span>当前最新版本：</span>
+          <span id="current-version" class="icm-version-badge">v0.0.23</span>
+        </div>
+        <a
+          href="https://gh-proxy.com/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk"
+          target="_blank"
+          rel="noopener"
+          class="icm-cta-btn"
+        >
+          下载最新安装包 APK（国内镜像 · 推荐）
+        </a>
+        <div class="icm-mirror-row">
+          备用镜像：
+          <a href="https://gh-proxy.org/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">镜像 2（gh-proxy.org）</a>
+          ·
+          <a href="https://hk.gh-proxy.com/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">镜像 3（hk.gh-proxy.com）</a>
+          <br>
+          <a href="https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">GitHub 官方直连</a>
+          ·
+          <a href="./changelog.html">查看更新日志</a>
+        </div>
+        <div class="icm-install-note">
+          安装前请允许系统「安装未知来源应用」。客户端直连教学服务，不经过第三方中转代理。本软件仅供个人学习参考，正式提交扫描作业请以电脑端生成的作业纸为准。
+        </div>
+      </div>
+
+      <div class="icm-scroll-hint">
+        <a href="#features">向下滑动查看主要功能 ↓</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="icm-container">
+    <section id="features" class="icm-section">
+      <h2 class="icm-section-title">主要功能</h2>
+      <div class="icm-feature-grid">
+        <article class="icm-feature-card">
+          <h3>登录与会话管理</h3>
+          <p>支持学号/工号 + 密码 + 图形验证码 + 学校代码登录，凭证加密保存于设备安全区；登录失败直接弹出原因，会话过期时自动退出并提示重新登录。</p>
+        </article>
+        <article class="icm-feature-card">
+          <h3>作业安排表</h3>
+          <p>拉取所选学期的实验与理论作业安排，按周一至周五横向排列；支持按周次筛选并显示每日日期、教室、教师与周数，提供详情宽列与整周紧凑视图切换。</p>
+        </article>
+        <article class="icm-feature-card">
+          <h3>作业纸预览、打印与导出</h3>
+          <p>按规范版心自动分页渲染，首页带校标与条码，续页带课程页眉与条码，下载与打印 PDF 按标准格式命名。</p>
+        </article>
+        <article class="icm-feature-card">
+          <h3>实验在线预习答题</h3>
+          <p>完整移植学生端预习测试流程：题面公式（KaTeX）渲染、选项轮换、不定项多选与倒计时交卷，提交后自动刷新预习成绩。</p>
+        </article>
+        <article class="icm-feature-card">
+          <h3>评分与批改查看</h3>
+          <p>展示理论课（作业 / 随堂测试）与实验课（预习 / 报告）成绩与评语；支持在线预览数字化 HTML/KaTeX 批改报告、行内批注样式及 Markdown 源码。</p>
+        </article>
+        <article class="icm-feature-card">
+          <h3>多主题与镜像自动更新</h3>
+          <p>内置 Cloud Lite（#00695C）、Quasar、浅色与深色多套主题；App 内检查更新与下载自动轮询国内加速镜像，更新日志支持离线浏览。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="links" class="icm-section">
+      <h2 class="icm-section-title">相关链接</h2>
+      <div class="icm-link-grid">
+        <a href="./changelog.html" class="icm-link-card">
+          <strong>更新日志</strong>
+          <span>动态读取 GitHub Releases，查看每个版本的改进与历史安装包</span>
+        </a>
+        <a href="https://github.com/Irikana/icm-releases/releases" target="_blank" rel="noopener" class="icm-link-card">
+          <strong>历史发布</strong>
+          <span>查看已发布的 APK 安装包与版本说明</span>
+        </a>
+        <a href="https://irikana.github.io/" class="icm-link-card">
+          <strong>牧羊人图书馆主页</strong>
+          <span>返回 irikana.github.io 导航站点</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-row footer-gradient">
+    <div class="nav-center">
+      <div class="padding-10 copyright-color copyright-text">&copy; 2026 INSTLAB CLOUD M<br>本软件由在校学生基于学习目的开发，仅供个人学习参考。<br></div>
+    </div>
+  </footer>
+
+  <button title="回到顶部" class="float-button back-to-top">
+    回到<br>顶部
+  </button>
+
+  <script>
+    (function () {
+      var fallback = 'v0.0.23';
+      var el = document.getElementById('current-version');
+      function apply(v) { if (el && v) el.textContent = v; }
+      function fetchJson(url, timeoutMs) {
+        if (typeof AbortController !== 'function') {
+          return fetch(url).then(function (r) { return r.ok ? r.json() : null; });
+        }
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 5000);
+        return fetch(url, { signal: ctrl.signal })
+          .then(function (r) { clearTimeout(timer); return r.ok ? r.json() : null; })
+          .catch(function () { clearTimeout(timer); return null; });
+      }
+      function tryMirrors(urls, idx) {
+        if (idx >= urls.length) { apply(fallback); return; }
+        fetchJson(urls[idx], 5000).then(function (pkg) {
+          if (pkg && pkg.version) {
+            apply('v' + String(pkg.version).replace(/^v/i, ''));
+          } else {
+            tryMirrors(urls, idx + 1);
+          }
+        });
+      }
+      var rawLatest = 'https://raw.githubusercontent.com/Irikana/icm-releases/main/latest.json';
+      var mirrorPkgUrls = [
+        'https://gh-proxy.com/' + rawLatest,
+        'https://gh-proxy.org/' + rawLatest,
+        'https://hk.gh-proxy.com/' + rawLatest
+      ];
+      fetchJson('https://api.github.com/repos/Irikana/icm-releases/releases?per_page=30', 5000)
+        .then(function (list) {
+          if (!list || !list.length) { tryMirrors(mirrorPkgUrls, 0); return; }
+          var best = null;
+          for (var i = 0; i < list.length; i++) {
+            var rel = list[i];
+            if (rel.draft || rel.prerelease) continue;
+            if (!best || new Date(rel.published_at) > new Date(best.published_at)) best = rel;
+          }
+          if (best && best.tag_name) apply(best.tag_name);
+          else tryMirrors(mirrorPkgUrls, 0);
+        })
+        .catch(function () { tryMirrors(mirrorPkgUrls, 0); });
+    })();
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var b2t = document.querySelector('.back-to-top');
+      if (b2t) {
+        b2t.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      var btn = document.getElementById('theme-toggle');
+      function syncThemeBtn() {
+        if (!btn) return;
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        btn.textContent = isDark ? '浅色' : '深色';
+        btn.setAttribute('title', isDark ? '切换为浅色主题' : '切换为深色主题');
+      }
+      syncThemeBtn();
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          if (next === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+          else document.documentElement.removeAttribute('data-theme');
+          try { localStorage.setItem('icm-site-theme', next); } catch (e) {}
+          syncThemeBtn();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
