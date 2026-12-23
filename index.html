@@ -52,25 +52,34 @@
       <div class="icm-download-panel">
         <div class="icm-version-line">
           <span>当前最新版本：</span>
-          <span id="current-version" class="icm-version-badge">v0.0.23</span>
+          <span id="current-version" class="icm-version-badge">v0.0.25</span>
         </div>
         <a
-          href="https://gh-proxy.com/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk"
+          id="primary-dl-btn"
+          href="https://hk.gh-proxy.com/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk"
           target="_blank"
           rel="noopener"
           class="icm-cta-btn"
         >
-          下载最新安装包 APK（国内镜像 · 推荐）
+          下载最新安装包 APK（香港加速节点 · 推荐）
         </a>
         <div class="icm-mirror-row">
-          备用镜像：
-          <a href="https://gh-proxy.org/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">镜像 2（gh-proxy.org）</a>
+          备用线路：
+          <a href="https://gh-proxy.com/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">备用节点 1</a>
           ·
-          <a href="https://hk.gh-proxy.com/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">镜像 3（hk.gh-proxy.com）</a>
-          <br>
+          <a href="https://gh-proxy.org/https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">备用节点 2</a>
+          ·
           <a href="https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk" target="_blank" rel="noopener">GitHub 官方直连</a>
           ·
           <a href="./changelog.html">查看更新日志</a>
+        </div>
+        <div class="icm-probe-box">
+          <div class="icm-probe-head">
+            <span>下载线路测速与切换（默认香港节点）</span>
+            <button type="button" id="probe-btn" class="icm-probe-btn">检测延迟与速度</button>
+          </div>
+          <div id="channel-list" class="icm-channel-list"></div>
+          <div class="icm-probe-tip">点击任意线路即可设为上方主下载按钮；测速仅拉取约 128 KB 数据。若某线路受浏览器跨域限制，将自动改为仅测响应延迟。</div>
         </div>
         <div class="icm-install-note">
           安装前请允许系统「安装未知来源应用」。客户端直连教学服务，不经过第三方中转代理。本软件仅供个人学习参考，正式提交扫描作业请以电脑端生成的作业纸为准。
@@ -145,7 +154,7 @@
 
   <script>
     (function () {
-      var fallback = 'v0.0.23';
+      var fallback = 'v0.0.25';
       var el = document.getElementById('current-version');
       function apply(v) { if (el && v) el.textContent = v; }
       function fetchJson(url, timeoutMs) {
@@ -170,9 +179,9 @@
       }
       var rawLatest = 'https://raw.githubusercontent.com/Irikana/icm-releases/main/latest.json';
       var mirrorPkgUrls = [
+        'https://hk.gh-proxy.com/' + rawLatest,
         'https://gh-proxy.com/' + rawLatest,
-        'https://gh-proxy.org/' + rawLatest,
-        'https://hk.gh-proxy.com/' + rawLatest
+        'https://gh-proxy.org/' + rawLatest
       ];
       fetchJson('https://api.github.com/repos/Irikana/icm-releases/releases?per_page=30', 5000)
         .then(function (list) {
@@ -211,6 +220,157 @@
           else document.documentElement.removeAttribute('data-theme');
           try { localStorage.setItem('icm-site-theme', next); } catch (e) {}
           syncThemeBtn();
+        });
+      }
+
+      // 下载线路测速与切换（默认香港加速节点）
+      var OFFICIAL_APK = 'https://github.com/Irikana/icm-releases/releases/latest/download/app-release.apk';
+      var CHANNELS = [
+        { id: 'hk', label: '香港加速节点（推荐）', prefix: 'https://hk.gh-proxy.com/' },
+        { id: 'gh1', label: '备用加速节点 1', prefix: 'https://gh-proxy.com/' },
+        { id: 'gh2', label: '备用加速节点 2', prefix: 'https://gh-proxy.org/' },
+        { id: 'official', label: 'GitHub 官方直连', prefix: '' }
+      ];
+      var selectedId = 'hk';
+      var probeState = {};
+      var probing = false;
+      var listEl = document.getElementById('channel-list');
+      var probeBtn = document.getElementById('probe-btn');
+      var ctaBtn = document.getElementById('primary-dl-btn');
+
+      function urlFor(ch) { return ch.prefix ? (ch.prefix + OFFICIAL_APK) : OFFICIAL_APK; }
+      function fmtSpeed(bps) {
+        if (!bps || bps <= 0) return '';
+        if (bps >= 1048576) return (bps / 1048576).toFixed(2) + ' MB/s';
+        return Math.round(bps / 1024) + ' KB/s';
+      }
+      function updateCta() {
+        var ch = CHANNELS[0];
+        for (var i = 0; i < CHANNELS.length; i++) {
+          if (CHANNELS[i].id === selectedId) { ch = CHANNELS[i]; break; }
+        }
+        if (ctaBtn) {
+          ctaBtn.href = urlFor(ch);
+          ctaBtn.textContent = '下载最新安装包 APK（' + ch.label + '）';
+        }
+      }
+      function renderChannels() {
+        if (!listEl) return;
+        var fastestId = null;
+        var bestScore = -1;
+        var peakSpeed = 0;
+        for (var i = 0; i < CHANNELS.length; i++) {
+          var st = probeState[CHANNELS[i].id];
+          if (!st || st.status !== 'ok') continue;
+          var spd = st.speed || 0;
+          if (spd > peakSpeed) peakSpeed = spd;
+          var score = spd > 0 ? spd : Math.max(1, 10000 - (st.latency || 9999));
+          if (score > bestScore) { bestScore = score; fastestId = CHANNELS[i].id; }
+        }
+        var html = [];
+        for (var j = 0; j < CHANNELS.length; j++) {
+          var ch = CHANNELS[j];
+          var r = probeState[ch.id];
+          var active = ch.id === selectedId;
+          var isFast = fastestId === ch.id && r && r.status === 'ok';
+          var statText = '待测速';
+          var statCls = 'icm-ch-stat';
+          var barPct = 0;
+          if (r) {
+            if (r.status === 'testing') statText = '正在检测…';
+            else if (r.status === 'ok') {
+              statCls += ' ok';
+              statText = (r.latency ? '延迟 ' + r.latency + ' ms' : '') +
+                (r.speed > 0 ? ' · 速度 ' + fmtSpeed(r.speed) : (r.note ? ' · ' + r.note : ''));
+              barPct = (r.speed > 0 && peakSpeed > 0) ? Math.max(8, Math.round((r.speed / peakSpeed) * 100)) : 25;
+            } else {
+              statCls += ' fail';
+              statText = r.note || '超时或无法连接';
+            }
+          }
+          html.push(
+            '<button type="button" class="icm-ch-row' + (active ? ' active' : '') + '" data-ch="' + ch.id + '">' +
+            '<div class="icm-ch-top">' +
+            '<span class="icm-ch-name">' + ch.label + (isFast ? ' <em class="icm-fast-tag">最快</em>' : '') + '</span>' +
+            '<span class="icm-ch-pick">' + (active ? '已选' : '选择') + '</span>' +
+            '</div>' +
+            '<div class="' + statCls + '">' + statText + '</div>' +
+            '<div class="icm-speed-track"><div class="icm-speed-fill' + (isFast ? ' fastest' : '') + '" style="width:' + barPct + '%"></div></div>' +
+            '</button>'
+          );
+        }
+        listEl.innerHTML = html.join('');
+        var rows = listEl.querySelectorAll('.icm-ch-row');
+        for (var k = 0; k < rows.length; k++) {
+          rows[k].addEventListener('click', function () {
+            selectedId = this.getAttribute('data-ch') || 'hk';
+            updateCta();
+            renderChannels();
+          });
+        }
+      }
+      function probeOne(ch) {
+        var url = urlFor(ch);
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+        var start = Date.now();
+        var opts = { method: 'GET', headers: { Range: 'bytes=0-131071' }, cache: 'no-store' };
+        if (ctrl) opts.signal = ctrl.signal;
+        return fetch(url, opts)
+          .then(function (res) {
+            var lat = Math.max(1, Date.now() - start);
+            if (res.status === 206) {
+              return res.arrayBuffer().then(function (buf) {
+                if (timer) clearTimeout(timer);
+                var sec = Math.max(0.05, (Date.now() - start) / 1000);
+                probeState[ch.id] = { status: 'ok', latency: lat, speed: buf.byteLength / sec };
+                renderChannels();
+              });
+            }
+            if (timer) clearTimeout(timer);
+            if (ctrl) ctrl.abort();
+            if (res.ok) {
+              probeState[ch.id] = { status: 'ok', latency: lat, speed: 0, note: '已连通' };
+            } else {
+              probeState[ch.id] = { status: 'fail', note: 'HTTP ' + res.status };
+            }
+            renderChannels();
+          })
+          .catch(function () {
+            // 若受 CORS 限制，退回 no-cors 探测仅测连通与响应延迟
+            var start2 = Date.now();
+            var ctrl2 = typeof AbortController === 'function' ? new AbortController() : null;
+            var timer2 = ctrl2 ? setTimeout(function () { ctrl2.abort(); }, 5000) : null;
+            var opts2 = { method: 'GET', mode: 'no-cors', cache: 'no-store' };
+            if (ctrl2) opts2.signal = ctrl2.signal;
+            return fetch(url, opts2)
+              .then(function () {
+                if (timer2) clearTimeout(timer2);
+                probeState[ch.id] = { status: 'ok', latency: Math.max(1, Date.now() - start2), speed: 0, note: '已连通（仅测延迟）' };
+                renderChannels();
+              })
+              .catch(function () {
+                if (timer2) clearTimeout(timer2);
+                probeState[ch.id] = { status: 'fail', note: '超时或无法连接' };
+                renderChannels();
+              })
+              .finally(function () { if (timer) clearTimeout(timer); });
+          });
+      }
+      renderChannels();
+      if (probeBtn) {
+        probeBtn.addEventListener('click', function () {
+          if (probing) return;
+          probing = true;
+          probeBtn.disabled = true;
+          probeBtn.textContent = '检测中…';
+          for (var i = 0; i < CHANNELS.length; i++) probeState[CHANNELS[i].id] = { status: 'testing' };
+          renderChannels();
+          Promise.all(CHANNELS.map(probeOne)).finally(function () {
+            probing = false;
+            probeBtn.disabled = false;
+            probeBtn.textContent = '重新测速';
+          });
         });
       }
     });
